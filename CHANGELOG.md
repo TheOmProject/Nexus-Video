@@ -20,6 +20,11 @@ Dates are in YYYY-MM-DD format.
 - **`player.pid` was written in place.** Nexus Screen could read it empty ("no splash") and show its
   UI over the running splash. Now written to a temp file and renamed (found under ARM emulation).
 
+### Requires Nexus Screen v0.2.0-beta.7 or later
+Older Nexus Screen versions do not recognise `nexus-video/player.py` as a splash: once this release makes
+the splash actually run, they show the UI without handing over and the video's last frame can stay on
+screen. `tests/test_handover_contract.py` keeps this side of the hand-over contract.
+
 ### Upgrading an existing install
 Re-run `sudo deploy/install.sh --confirm` (or `public-install.sh`) so the unit in
 `/etc/systemd/system/` is regenerated, then reboot. Note: with the unit fixed, the splash really runs
