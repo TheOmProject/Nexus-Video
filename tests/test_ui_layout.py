@@ -64,8 +64,9 @@ class TestSettingsTileLayout:
             assert g.height() >= MIN_TOUCH, \
                 f"{key} height={g.height()} < {MIN_TOUCH}px touch minimum"
 
-    def test_settings_tiles_arranged_in_3_columns(self):
-        """The 9 primary SETTINGS tiles must be in exactly 3 column positions."""
+    def test_settings_tiles_arranged_in_4_columns(self):
+        """The 9 primary SETTINGS tiles follow Nexus Screen's grid: 4 columns (3 rows), as shipped since
+        beta.5. This test used to expect a 3x3 grid that Nexus Screen never used."""
         from nexus.screens.settings import SETTINGS
         page = self._make_settings()
         setting_keys = {s[0] for s in SETTINGS}
@@ -73,8 +74,8 @@ class TestSettingsTileLayout:
             page.tiles[k].geometry().x()
             for k in setting_keys if k in page.tiles
         ))
-        assert len(x_positions) == 3, \
-            f"Expected 3 column positions for SETTINGS, found {len(x_positions)}: {x_positions}"
+        assert len(x_positions) == 4, \
+            f"Expected 4 column positions for SETTINGS, found {len(x_positions)}: {x_positions}"
 
     def test_tiles_do_not_visually_overlap(self):
         """Adjacent tiles share a 1-pixel border in Qt; shrink by 1px before checking."""

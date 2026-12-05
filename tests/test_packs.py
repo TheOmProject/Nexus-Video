@@ -19,6 +19,8 @@ from nexus_video.config import (
 )
 from tests.conftest import needs_ffprobe, HAVE_FFMPEG, HAVE_FFPROBE
 
+_VORON_DIR = Path(__file__).resolve().parent.parent / "packs" / "builtin" / "voron"
+
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -398,8 +400,10 @@ class TestGenerateManifest:
     def test_manifest_includes_all_builtin_packs(self):
         manifest = generate_manifest(validate=False)
         ids = [e["id"] for e in manifest["packs"]]
-        for expected in ("nexus_signature", "mechanical_core", "system_init", "voron"):
-            assert expected in ids
+        # the voron pack is kept out of git (trademark review): required only where its files exist
+        expected = ["nexus_signature", "mechanical_core", "system_init"] + (["voron"] if _VORON_DIR.is_dir() else [])
+        for pack_id in expected:
+            assert pack_id in ids
 
     def test_manifest_pack_count_matches_list(self):
         manifest = generate_manifest(validate=False)
@@ -412,6 +416,8 @@ class TestGenerateManifest:
                 assert key in entry, f"Missing key '{key}' in pack entry {entry.get('id')}"
 
     def test_manifest_voron_has_trademark_notice(self):
+        if not _VORON_DIR.is_dir():
+            pytest.skip("voron pack not present (excluded from git pending trademark review)")
         manifest = generate_manifest(validate=False)
         voron = next((e for e in manifest["packs"] if e["id"] == "voron"), None)
         assert voron is not None
