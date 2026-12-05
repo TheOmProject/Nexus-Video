@@ -288,7 +288,13 @@ test_corrupt_pack_handled() {
 # ── NV failure does not corrupt NS ─────────────────────────────────────────
 test_nv_failure_ns_intact() {
   local bs
-  bs="$(find /home/omar/nexus-screen /home/omar/nexus-screen-public -name bootstrap.sh -path '*/deploy/*' 2>/dev/null | head -1)"
+  # Nexus Screen checkout: $NEXUS_SCREEN_DIR, the nexus-screen-dev link used by the Python tests, or ~/nexus-screen.
+  # Missing directories must not abort the suite (set -euo pipefail made find's exit status fatal here).
+  local d
+  bs=""
+  for d in "${NEXUS_SCREEN_DIR:-}" "${REPO}/nexus-screen-dev" "${HOME}/nexus-screen" "${HOME}/nexus-screen-public"; do
+    if [[ -n "${d}" && -f "${d}/deploy/bootstrap.sh" ]]; then bs="${d}/deploy/bootstrap.sh"; break; fi
+  done
   if [[ -n "${bs}" ]] && grep -q 'fully operational without Nexus Video' "${bs}"; then
     _pass "NV install failure preserves NS (graceful degradation message in bootstrap)"
   else
