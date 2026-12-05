@@ -5,6 +5,29 @@ Dates are in YYYY-MM-DD format.
 
 ---
 
+## [0.1.2] — 2026-12-05
+
+### Fixed
+- **Boot splash never started on system installs.** `nexus-video.service` used `%h` for its paths.
+  In a system unit `%h` is the home of the service manager (`/root`), not of `User=`, so
+  `ConditionPathExists` checked `/root/nexus-video/build/nexus_signature/still.rgb565` and systemd
+  skipped the unit on every boot ("start condition failed"). The template now uses `@@HOME@@`,
+  rendered with the target user's home at install time.
+- **`migrate.sh` installed the raw template.** It copied `nexus-video.service` without substituting
+  `@@USER@@`, which would install `User=@@USER@@`. It now renders the template like `install.sh` and
+  `public-install.sh`.
+
+### Upgrading an existing install
+Re-run `sudo deploy/install.sh --confirm` (or `public-install.sh`) so the unit in
+`/etc/systemd/system/` is regenerated, then reboot. Note: with the unit fixed, the splash really runs
+at boot and Nexus Screen waits for its hand-over before showing the UI.
+
+### Tests
+- `tests/test_unit_template.py`: no `%h` in unit directives, every path under `@@HOME@@`, all three
+  installers render `@@USER@@` and `@@HOME@@`, `migrate.sh` never copies the raw template.
+
+---
+
 ## [0.1.1] — 2026-11-15
 
 ### Added

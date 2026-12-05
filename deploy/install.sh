@@ -235,8 +235,8 @@ fi
 # ── install service unit ──────────────────────────────────────────────────────
 log "Installing nexus-video.service (user=${TARGET_USER}, home=${TARGET_HOME})..."
 if ! $DRY_RUN; then
-  # Substitute @@USER@@ with the actual target user before installing
-  sed "s|@@USER@@|${TARGET_USER}|g" \
+  # Substitute @@USER@@ / @@HOME@@ with the target user and home before installing
+  sed -e "s|@@USER@@|${TARGET_USER}|g" -e "s|@@HOME@@|${TARGET_HOME}|g" \
     "${DEPLOY_DIR}/nexus-video.service" \
     > /tmp/nexus-video.service.tmp
   install -o root -g root -m 644 \
@@ -244,7 +244,7 @@ if ! $DRY_RUN; then
     /etc/systemd/system/nexus-video.service
   rm -f /tmp/nexus-video.service.tmp
 else
-  echo "[dry-run] sed 's|@@USER@@|${TARGET_USER}|g' ${DEPLOY_DIR}/nexus-video.service > /etc/systemd/system/nexus-video.service"
+  echo "[dry-run] sed -e 's|@@USER@@|${TARGET_USER}|g' -e 's|@@HOME@@|${TARGET_HOME}|g' ${DEPLOY_DIR}/nexus-video.service > /etc/systemd/system/nexus-video.service"
 fi
 run systemctl daemon-reload
 log "nexus-video.service unit installed (not yet enabled — run migrate.sh to switch services)"

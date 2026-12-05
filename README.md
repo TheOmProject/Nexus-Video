@@ -6,7 +6,7 @@ Nexus Video is an **optional add-on** for Nexus Screen. It replaces the default 
 with animated startup video packs. It plays a 10-second intro once at boot, then loops ambient
 video while the printer connects — with no desktop environment required.
 
-**Status: Released — v0.1.1**  
+**Status: Released — v0.1.2**  
 Requires [Nexus Screen](https://github.com/TheOmProject/Nexus-Screen) v0.2.0-beta.5 or later.
 
 ---

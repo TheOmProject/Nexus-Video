@@ -163,7 +163,7 @@ if $DRY_RUN; then
   log "  [dry-run] install nexus-video.service (user=${TARGET_USER})"
 else
   _svc_tmp="$(mktemp /tmp/nexus-video.service.XXXXXX)"
-  sed "s|@@USER@@|${TARGET_USER}|g" "${SERVICE_TMPL}" > "${_svc_tmp}"
+  sed -e "s|@@USER@@|${TARGET_USER}|g" -e "s|@@HOME@@|${TARGET_HOME}|g" "${SERVICE_TMPL}" > "${_svc_tmp}"
   install -o root -g root -m 644 "${_svc_tmp}" /etc/systemd/system/nexus-video.service
   rm -f "${_svc_tmp}"
   systemctl daemon-reload

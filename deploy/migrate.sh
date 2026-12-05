@@ -137,7 +137,16 @@ fi
 
 # ── install new service ───────────────────────────────────────────────────────
 log "Installing nexus-video.service..."
-run cp "${DEPLOY_DIR}/nexus-video.service" /etc/systemd/system/nexus-video.service
+# render the template: a raw copy would install User=@@USER@@ and paths under @@HOME@@
+if $DRY_RUN; then
+  echo "[dry-run] sed -e 's|@@USER@@|${TARGET_USER}|g' -e 's|@@HOME@@|${HOME_DIR}|g' ${DEPLOY_DIR}/nexus-video.service > /etc/systemd/system/nexus-video.service"
+else
+  _svc_tmp="$(mktemp /tmp/nexus-video.service.XXXXXX)"
+  sed -e "s|@@USER@@|${TARGET_USER}|g" -e "s|@@HOME@@|${HOME_DIR}|g" \
+    "${DEPLOY_DIR}/nexus-video.service" > "${_svc_tmp}"
+  install -o root -g root -m 644 "${_svc_tmp}" /etc/systemd/system/nexus-video.service
+  rm -f "${_svc_tmp}"
+fi
 run touch "${BACKUP_DIR}/nexus-video.service.installed"  # marker for rollback
 run systemctl daemon-reload
 run systemctl enable nexus-video.service
