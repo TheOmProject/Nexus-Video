@@ -17,6 +17,9 @@ Dates are in YYYY-MM-DD format.
   `@@USER@@`, which would install `User=@@USER@@`. It now renders the template like `install.sh` and
   `public-install.sh`.
 
+- **`player.pid` was written in place.** Nexus Screen could read it empty ("no splash") and show its
+  UI over the running splash. Now written to a temp file and renamed (found under ARM emulation).
+
 ### Upgrading an existing install
 Re-run `sudo deploy/install.sh --confirm` (or `public-install.sh`) so the unit in
 `/etc/systemd/system/` is regenerated, then reboot. Note: with the unit fixed, the splash really runs

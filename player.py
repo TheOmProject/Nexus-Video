@@ -368,8 +368,12 @@ class Player:
                 os.remove(os.path.join(self.run, name))
             except FileNotFoundError:
                 pass
-        with open(os.path.join(self.run, "player.pid"), "w") as fh:
+        # atomic: Nexus Screen polls this file; an empty, half-written player.pid read as "no splash" and the
+        # UI could appear on top of a splash that was still drawing
+        tmp = os.path.join(self.run, f".player.pid.{os.getpid()}")
+        with open(tmp, "w") as fh:
             fh.write(str(os.getpid()))
+        os.replace(tmp, os.path.join(self.run, "player.pid"))
         self.graphics_mode()
         played = self.play(intro)
         if not self.should_stop():
