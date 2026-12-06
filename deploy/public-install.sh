@@ -65,6 +65,15 @@ TARGET_HOME="$(getent passwd "${TARGET_USER}" | cut -d: -f6)"
 [[ -d "${REPO_DIR}/nexus_video" ]] || die "nexus_video/ module not found"
 [[ -d "${REPO_DIR}/packs/builtin" ]] || die "packs/builtin/ not found"
 
+# Nexus Screen must answer the hand-over (v0.2.0-beta.7+); the player refuses to draw otherwise, so
+# installing against an older Nexus Screen would only give a boot without animation.
+NS_STATE="$(python3 "${REPO_DIR}/player.py" --check-nexus-screen --nexus-screen "${TARGET_HOME}/nexus-screen" 2>/dev/null || true)"
+case "${NS_STATE}" in
+  ok)  log "Nexus Screen hand-over: compatible" ;;
+  old) die "Nexus Screen in ${TARGET_HOME}/nexus-screen is older than v0.2.0-beta.7 — update Nexus Screen first (Moonraker Update Manager or git pull), then re-run" ;;
+  *)   warn "Nexus Screen not found in ${TARGET_HOME}/nexus-screen — the video will play until its time limit (no hand-over)" ;;
+esac
+
 BUILD_DIR="${REPO_DIR}/build"
 CONFIG_FILE="${REPO_DIR}/config.json"
 SERVICE_TMPL="${SCRIPT_DIR}/nexus-video.service"

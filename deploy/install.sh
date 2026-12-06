@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # nexus-video install.sh
 #
-# Sets up ~/nexus-video/ and applies the Nexus Screen integration patch.
+# Sets up ~/nexus-video/ (Nexus Screen v0.2.0-beta.7+ integrates Nexus Video natively; it is not patched).
 # Must be run as root.
 #
 # Sequence:
 #   1. Create ~/nexus-video/ directory tree
 #   2. Copy player.py, config.json, nexus_video module
 #   3. Copy build output from nexus-video-dev (or --build-src override)
-#   4. Apply nexus-screen-startup-video.patch to ~/nexus-screen
+#   4. Check that ~/nexus-screen answers the hand-over (v0.2.0-beta.7+)
 #   5. Report what is ready; leave service enabling to migrate.sh
 #
 # Usage:
@@ -39,7 +39,6 @@ TARGET_HOME="$(getent passwd "${TARGET_USER}" | cut -d: -f6)"
 
 INSTALL_DIR="${TARGET_HOME}/nexus-video"
 NEXUS_SCREEN_DIR="${TARGET_HOME}/nexus-screen"
-PATCH_FILE="${DEPLOY_DIR}/nexus-screen-startup-video.patch"
 BUILD_SRC="${DEV_ROOT}/build"
 DRY_RUN=false
 CONFIRM=false
@@ -119,22 +118,15 @@ log "Preflight checks..."
 [[ -f "${BUILD_SRC}/nexus_signature/loop.mp4" ]] || \
   die "nexus_signature/loop.mp4 missing — build is incomplete"
 
-[[ -f "${PATCH_FILE}" ]] || \
-  die "patch file not found: ${PATCH_FILE}"
-
 [[ -d "${NEXUS_SCREEN_DIR}" ]] || \
   die "Nexus Screen not found at ${NEXUS_SCREEN_DIR}"
 
-# Check if the patch is already applied (idempotent)
-PATCH_ALREADY_APPLIED=false
-if patch --dry-run -p1 -d "${NEXUS_SCREEN_DIR}" --reverse --silent < "${PATCH_FILE}" 2>/dev/null; then
-  PATCH_ALREADY_APPLIED=true
-  log "Nexus Screen patch already applied — will skip patching step"
-else
-  # Verify forward apply would succeed
-  patch --dry-run -p1 -d "${NEXUS_SCREEN_DIR}" --silent < "${PATCH_FILE}" 2>/dev/null || \
-    die "nexus-screen-startup-video.patch does not apply cleanly to ${NEXUS_SCREEN_DIR} — regenerate the patch against the current HEAD"
-fi
+# Nexus Screen v0.2.0-beta.7+ integrates Nexus Video natively: its tree is never patched any more (a patched
+# git checkout also blocks Moonraker updates). Older Nexus Screen versions must be updated first.
+NS_STATE="$(python3 "${DEV_ROOT}/player.py" --check-nexus-screen --nexus-screen "${NEXUS_SCREEN_DIR}" 2>/dev/null || true)"
+[[ "${NS_STATE}" == ok ]] || \
+  die "Nexus Screen at ${NEXUS_SCREEN_DIR} is older than v0.2.0-beta.7 (state: ${NS_STATE:-unknown}) — update it first"
+log "Nexus Screen hand-over: compatible (no patch needed)"
 
 log "Preflight OK."
 
@@ -219,30 +211,16 @@ if ! $DRY_RUN; then
   log "Service startup condition satisfied: nexus_signature/still.rgb565 present"
 fi
 
-# ── apply nexus-screen patch ──────────────────────────────────────────────────
-if $PATCH_ALREADY_APPLIED; then
-  log "Nexus Screen patch: already applied — skipping"
-else
-  log "Applying nexus-screen-startup-video.patch to ${NEXUS_SCREEN_DIR}..."
-  if ! $DRY_RUN; then
-    patch -p1 -d "${NEXUS_SCREEN_DIR}" < "${PATCH_FILE}"
-    log "Patch applied successfully."
-  else
-    echo "[dry-run] patch -p1 -d ${NEXUS_SCREEN_DIR} < ${PATCH_FILE}"
-  fi
-fi
-
 # ── install service unit ──────────────────────────────────────────────────────
 log "Installing nexus-video.service (user=${TARGET_USER}, home=${TARGET_HOME})..."
 if ! $DRY_RUN; then
   # Substitute @@USER@@ / @@HOME@@ with the target user and home before installing
+  # private temp file (mktemp): a fixed /tmp name written as root could be a planted symlink
+  _svc_tmp="$(mktemp /tmp/nexus-video.service.XXXXXX)"
   sed -e "s|@@USER@@|${TARGET_USER}|g" -e "s|@@HOME@@|${TARGET_HOME}|g" \
-    "${DEPLOY_DIR}/nexus-video.service" \
-    > /tmp/nexus-video.service.tmp
-  install -o root -g root -m 644 \
-    /tmp/nexus-video.service.tmp \
-    /etc/systemd/system/nexus-video.service
-  rm -f /tmp/nexus-video.service.tmp
+    "${DEPLOY_DIR}/nexus-video.service" > "${_svc_tmp}"
+  install -o root -g root -m 644 "${_svc_tmp}" /etc/systemd/system/nexus-video.service
+  rm -f "${_svc_tmp}"
 else
   echo "[dry-run] sed -e 's|@@USER@@|${TARGET_USER}|g' -e 's|@@HOME@@|${TARGET_HOME}|g' ${DEPLOY_DIR}/nexus-video.service > /etc/systemd/system/nexus-video.service"
 fi
@@ -259,7 +237,7 @@ else
   log "  → ${INSTALL_DIR}/config.json"
   log "  → ${INSTALL_DIR}/nexus_video/"
   log "  → ${INSTALL_DIR}/build/nexus_signature/ (service startup condition satisfied)"
-  log "  → Nexus Screen patch: applied"
+  log "  → Nexus Screen hand-over: compatible"
   log "  → /etc/systemd/system/nexus-video.service: installed"
   log ""
   log "Next step: sudo ${DEPLOY_DIR}/migrate.sh"

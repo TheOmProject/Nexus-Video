@@ -14,6 +14,7 @@ import ctypes
 import fcntl
 import json
 import os
+import re
 import select
 import signal
 import subprocess
@@ -28,6 +29,11 @@ T0 = time.monotonic()
 DEFAULT_PACK   = "nexus_signature"
 DEFAULT_SCALE  = "fit"
 MIN_W, MIN_H   = 480, 320  # minimum supported display resolution
+# Nexus Screen v0.2.0-beta.7 is the first release that recognises this player (nexus-video/player.py) and
+# answers the hand-over. With an older Nexus Screen the video would draw over the UI for --max-seconds and its
+# last frame would stay on screen (frozen display), so the player does not draw at all in that case.
+MIN_HANDOVER_PROTOCOL = 2
+NS_REQUIRED = "Nexus Screen v0.2.0-beta.7 or later"
 
 
 def drop_capabilities():
@@ -67,6 +73,21 @@ def other_holders(path):
             except OSError:
                 pass
     return found
+
+
+def nexus_screen_handover(ns_dir) -> str:
+    """"ok", "old" or "missing": can the Nexus Screen checkout at ns_dir take the screen over from this player?
+
+    Reads HANDOVER_PROTOCOL from its nexus/splash.py; builds without the constant are accepted when they
+    already contain this player's marker (pre-release beta.7 builds)."""
+    try:
+        src = Path(ns_dir, "nexus", "splash.py").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return "missing"
+    m = re.search(r"^HANDOVER_PROTOCOL\s*=\s*(\d+)", src, re.M)
+    if m:
+        return "ok" if int(m.group(1)) >= MIN_HANDOVER_PROTOCOL else "old"
+    return "ok" if "nexus-video/player.py" in src else "old"
 
 
 def read_config(config_path: str) -> dict:
@@ -399,11 +420,22 @@ def parse(argv=None):
     ap.add_argument("--max-seconds",  type=float, default=90)
     ap.add_argument("--fps",          type=float, default=24)
     ap.add_argument("--wait-fb",      type=float, default=10)
+    ap.add_argument("--nexus-screen", default=str(_home / "nexus-screen"))
+    ap.add_argument("--check-nexus-screen", action="store_true",
+                    help="print ok/old/missing for the Nexus Screen hand-over and exit (0 ok, 3 old, 4 missing)")
     return ap.parse_args(argv)
 
 
 if __name__ == "__main__":
     a = parse()
+    ns_state = nexus_screen_handover(a.nexus_screen)
+    if a.check_nexus_screen:
+        print(ns_state)
+        sys.exit({"ok": 0, "old": 3}.get(ns_state, 4))
+    if ns_state == "old":
+        log(f"{a.nexus_screen} is too old for the hand-over (needs {NS_REQUIRED}) — not drawing; "
+            "update Nexus Screen")
+        sys.exit(0)
     if os.path.exists(a.disable_file):
         log(f"disabled ({a.disable_file} exists) — not drawing")
         sys.exit(0)

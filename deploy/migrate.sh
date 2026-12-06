@@ -65,17 +65,16 @@ log "Preflight checks..."
 [[ -f "/etc/systemd/system/nexus-video.service" ]] || \
   die "nexus-video.service not installed in /etc/systemd/system/ — run 'sudo deploy/install.sh --confirm' first"
 
-# Verify the Nexus Screen patch was applied (critical — the splash_pid fix must be live)
+# Nexus Screen must answer the hand-over (critical: otherwise its window shows over the playing video and the
+# last frame stays on screen). v0.2.0-beta.7+ declares HANDOVER_PROTOCOL; the player checks the same thing at
+# every boot. (The old integration-patch check rejected every Nexus Screen release since beta.6.)
 NEXUS_SCREEN_DIR="${HOME_DIR}/nexus-screen"
-PATCH_FILE="${DEPLOY_DIR}/nexus-screen-startup-video.patch"
-if [[ -f "${PATCH_FILE}" && -d "${NEXUS_SCREEN_DIR}" ]]; then
-  if ! patch --dry-run -p1 -d "${NEXUS_SCREEN_DIR}" --reverse --silent < "${PATCH_FILE}" 2>/dev/null; then
-    die "Nexus Screen integration patch has NOT been applied to ${NEXUS_SCREEN_DIR}. Without it, Nexus Screen will show its window over the playing splash. Run 'sudo deploy/install.sh --confirm' first."
-  fi
-  log "Nexus Screen patch verified: applied."
-else
-  warn "Cannot verify Nexus Screen patch (patch file or nexus-screen dir missing)"
-fi
+NS_STATE="$(python3 "${INSTALL_DIR}/player.py" --check-nexus-screen --nexus-screen "${NEXUS_SCREEN_DIR}" 2>/dev/null || true)"
+case "${NS_STATE}" in
+  ok)  log "Nexus Screen hand-over verified: compatible." ;;
+  old) die "Nexus Screen in ${NEXUS_SCREEN_DIR} is older than v0.2.0-beta.7 — update Nexus Screen first, then re-run." ;;
+  *)   warn "Nexus Screen not found in ${NEXUS_SCREEN_DIR} — cannot verify the hand-over" ;;
+esac
 
 # nexus-screen.service must exist (migration target must be safe)
 [[ -f "/etc/systemd/system/nexus-screen.service" ]] || \
