@@ -23,6 +23,10 @@ Dates are in YYYY-MM-DD format.
   hand-over check below and never patch the Nexus Screen tree (a modified checkout also blocks Moonraker
   updates). The dev `install.sh` no longer applies the patch either; the obsolete
   `deploy/nexus-screen-startup-video.patch` is removed.
+- **Moonraker warned "not permitted to restart service 'nexus-video'".** The recommended
+  `[update_manager nexus-video]` block set `managed_services: nexus-video`, which needs an entry in
+  `moonraker.asvc` and is not useful (the player runs only at boot). Removed from the snippet and README;
+  existing installs can delete that line from `moonraker.conf`.
 - **`install.sh` wrote the unit through a fixed `/tmp` file as root**; it now uses `mktemp`.
 
 - **`player.pid` was written in place.** Nexus Screen could read it empty ("no splash") and show its

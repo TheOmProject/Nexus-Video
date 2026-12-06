@@ -102,7 +102,6 @@ path: ~/nexus-video
 origin: https://github.com/TheOmProject/Nexus-Video.git
 primary_branch: main
 is_system_service: False
-managed_services: nexus-video
 ```
 
 See [`deploy/moonraker-update-manager.conf`](deploy/moonraker-update-manager.conf) for the full snippet.
