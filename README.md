@@ -7,7 +7,7 @@ with animated startup video packs. It plays a 10-second intro once at boot, then
 video while the printer connects — with no desktop environment required.
 
 **Status: Released — v0.1.2**  
-Requires [Nexus Screen](https://github.com/TheOmProject/Nexus-Screen) v0.2.0-beta.5 or later.
+Requires [Nexus Screen](https://github.com/TheOmProject/Nexus-Screen) v0.2.0-beta.7 or later (checked automatically, see [Nexus Screen Integration](#nexus-screen-integration)).
 
 ---
 
@@ -22,7 +22,7 @@ Requires [Nexus Screen](https://github.com/TheOmProject/Nexus-Screen) v0.2.0-bet
 
 ### Startup Video Selector in Nexus Screen
 
-The **Settings → Startup Video** screen (added to Nexus Screen via the included integration patch) lets
+The **Settings → Startup Video** screen (built into Nexus Screen) lets
 you browse, preview, and switch packs without touching the terminal.
 
 ![Nexus Screen Startup Video selector — pack tiles with preview thumbnails](screenshots/startup_video_selector.png)
@@ -112,8 +112,16 @@ See [`deploy/moonraker-update-manager.conf`](deploy/moonraker-update-manager.con
 ```bash
 cd ~/nexus-video
 git pull
-bash deploy/install.sh
 ```
+
+Your `config.json` and `packs/custom/` are kept. Re-run `sudo bash deploy/public-install.sh` only when the
+release notes say the service unit changed (v0.1.2 does, for installs made before it), then reboot.
+
+### Update order
+
+Update **Nexus Screen first**, then Nexus Video. Nexus Video 0.1.2 checks the installed Nexus Screen at every
+boot: if it is older than v0.2.0-beta.7 the boot animation is skipped and Nexus Screen starts normally, so an
+update done in the other order never leaves a frozen video frame on screen. Nexus Sounds updates independently.
 
 ---
 
@@ -167,11 +175,19 @@ Custom packs live in `packs/custom/` and are never modified by updates.
 
 ## Nexus Screen Integration
 
-The **Settings → Startup Video** screen is included in Nexus Screen v0.2.0-beta.5 and later.
-No manual patch is needed when installing via the bootstrap script or when Nexus Screen is
-already at v0.2.0-beta.5.
+The **Settings → Startup Video** screen is included in Nexus Screen v0.2.0-beta.5 and later; the boot
+hand-over (the video stops and Nexus Screen takes the screen) needs **v0.2.0-beta.7 or later**. Nexus Screen
+is never patched.
 
-If your Nexus Screen installation predates v0.2.0-beta.5, update it first:
+Compatibility is checked automatically: Nexus Screen declares `HANDOVER_PROTOCOL` in `nexus/splash.py`, the
+installers refuse an older Nexus Screen, and the player skips the animation (Nexus Screen still starts) when
+Nexus Screen is too old. To check by hand:
+
+```bash
+python3 ~/nexus-video/player.py --check-nexus-screen   # ok | old | missing
+```
+
+If your Nexus Screen installation predates v0.2.0-beta.7, update it first:
 ```bash
 cd ~/nexus-screen && git pull
 sudo systemctl restart nexus-screen

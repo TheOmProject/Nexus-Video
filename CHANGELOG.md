@@ -17,13 +17,28 @@ Dates are in YYYY-MM-DD format.
   `@@USER@@`, which would install `User=@@USER@@`. It now renders the template like `install.sh` and
   `public-install.sh`.
 
+- **`migrate.sh` (and so `public-install.sh` on printers with `nexus-splash`) aborted on current Nexus
+  Screen releases.** It verified an old integration patch by reverse-applying it; that fails on every Nexus
+  Screen release since beta.6 ("integration patch has NOT been applied"). The installers now use the
+  hand-over check below and never patch the Nexus Screen tree (a modified checkout also blocks Moonraker
+  updates). The dev `install.sh` no longer applies the patch either; the obsolete
+  `deploy/nexus-screen-startup-video.patch` is removed.
+- **`install.sh` wrote the unit through a fixed `/tmp` file as root**; it now uses `mktemp`.
+
 - **`player.pid` was written in place.** Nexus Screen could read it empty ("no splash") and show its
   UI over the running splash. Now written to a temp file and renamed (found under ARM emulation).
 
+### Added
+- **Automatic compatibility check with Nexus Screen.** The player reads `HANDOVER_PROTOCOL` from
+  `~/nexus-screen/nexus/splash.py` (pre-release beta.7 builds: the `nexus-video/player.py` marker). With an
+  older Nexus Screen it does not draw at all, so updating Nexus Video before Nexus Screen gives a boot without
+  animation instead of a frozen frame. `public-install.sh`, `migrate.sh` and `install.sh` refuse an older
+  Nexus Screen with a clear message; `player.py --check-nexus-screen` prints `ok`, `old` or `missing`.
+
 ### Requires Nexus Screen v0.2.0-beta.7 or later
-Older Nexus Screen versions do not recognise `nexus-video/player.py` as a splash: once this release makes
-the splash actually run, they show the UI without handing over and the video's last frame can stay on
-screen. `tests/test_handover_contract.py` keeps this side of the hand-over contract.
+Older Nexus Screen versions do not recognise `nexus-video/player.py` as a splash: they would show the UI
+without handing over and the video's last frame could stay on screen — which the check above now prevents.
+Update Nexus Screen first. `tests/test_handover_contract.py` keeps this side of the hand-over contract.
 
 ### Upgrading an existing install
 Re-run `sudo deploy/install.sh --confirm` (or `public-install.sh`) so the unit in
